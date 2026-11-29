@@ -1,41 +1,23 @@
 use std::{error, fmt, str};
 
-struct Rotation {
-    direction: Direction,
-    distance: i32,
+enum Rotation {
+    Left(i32),
+    Right(i32),
 }
 
 impl str::FromStr for Rotation {
     type Err = ParseRotationError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let direction = match s.chars().nth(0) {
-            Some(c) => c.try_into()?,
-            None => return Err("Rotation must start with a direction".into()),
-        };
-        let distance: i32 = s
-            .trim_start_matches(['L', 'R'])
-            .parse()
-            .map_err(|_| "Distance must be an integer")?;
-        Ok(Self {
-            direction,
-            distance,
-        })
-    }
-}
-
-#[derive(Debug)]
-enum Direction {
-    Left,
-    Right,
-}
-
-impl TryFrom<char> for Direction {
-    type Error = ParseRotationError;
-    fn try_from(c: char) -> Result<Self, Self::Error> {
-        match c {
-            'L' => Ok(Self::Left),
-            'R' => Ok(Self::Right),
-            _ => Err("Direction must be either L or R".into()),
+        if s.len() < 2 {
+            Err("Rotation must be at least 2 characters")?;
+        }
+        let mut chars = s.chars();
+        let (direction, distance) = (chars.next().unwrap(), chars.collect::<String>());
+        let distance: i32 = distance.parse().map_err(|_| "Distance should be an i32")?;
+        match direction {
+            'L' => Ok(Self::Left(distance)),
+            'R' => Ok(Self::Right(distance)),
+            _ => Err("Direction should be either L or R")?,
         }
     }
 }
@@ -65,9 +47,9 @@ pub fn part1(input: &str) -> Result<String, Box<dyn error::Error>> {
     let mut state: i32 = 50;
     let mut zero_count = 0;
     for rotation in rotations {
-        state = match rotation.direction {
-            Direction::Left => state - rotation.distance,
-            Direction::Right => state + rotation.distance,
+        state = match rotation {
+            Rotation::Left(distance) => state - distance,
+            Rotation::Right(distance) => state + distance,
         }
         .rem_euclid(100);
         if state % 100 == 0 {
@@ -82,13 +64,13 @@ pub fn part2(input: &str) -> Result<String, Box<dyn error::Error>> {
     let mut state: i32 = 50;
     let mut zero_count = 0;
     for rotation in rotations {
-        zero_count += match rotation.direction {
-            Direction::Left => (((100 - state) % 100) + rotation.distance) / 100,
-            Direction::Right => (state + rotation.distance) / 100,
+        zero_count += match rotation {
+            Rotation::Left(distance) => (((100 - state) % 100) + distance) / 100,
+            Rotation::Right(distance) => (state + distance) / 100,
         };
-        state = match rotation.direction {
-            Direction::Left => state - rotation.distance,
-            Direction::Right => state + rotation.distance,
+        state = match rotation {
+            Rotation::Left(distance) => state - distance,
+            Rotation::Right(distance) => state + distance,
         }
         .rem_euclid(100);
     }
