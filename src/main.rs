@@ -1,9 +1,10 @@
 use std::{env, error, str};
 
-use aoc2025::{AocResult, day01};
+use aoc2025::{AocResult, day01, day02};
 
 type Solver = fn(&str) -> AocResult;
-static SOLUTIONS: &[(Solver, Solver)] = &[(day01::part1, day01::part2)];
+static SOLUTIONS: &[(Solver, Solver)] =
+    &[(day01::part1, day01::part2), (day02::part1, day02::part2)];
 
 #[derive(Default)]
 enum Part {
