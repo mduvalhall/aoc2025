@@ -1,5 +1,10 @@
 use std::{error, fmt, str};
 
+use crate::AocResult;
+
+const START: i32 = 50;
+const DIAL_SIZE: i32 = 100;
+
 enum Rotation {
     Left(i32),
     Right(i32),
@@ -8,16 +13,19 @@ enum Rotation {
 impl str::FromStr for Rotation {
     type Err = ParseRotationError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.len() < 2 {
-            Err("Rotation must be at least 2 characters")?;
-        }
         let mut chars = s.chars();
-        let (direction, distance) = (chars.next().unwrap(), chars.collect::<String>());
-        let distance: i32 = distance.parse().map_err(|_| "Distance should be an i32")?;
+        let direction = match chars.next() {
+            Some(c) => c,
+            None => return Err("Rotation must start with direction".into()),
+        };
+        let distance: i32 = match chars.as_str().parse() {
+            Ok(d) => d,
+            Err(_) => return Err("Distance must be an i32".into()),
+        };
         match direction {
             'L' => Ok(Self::Left(distance)),
             'R' => Ok(Self::Right(distance)),
-            _ => Err("Direction should be either L or R")?,
+            _ => Err("Direction should be either L or R".into()),
         }
     }
 }
@@ -39,66 +47,73 @@ impl fmt::Display for ParseRotationError {
 }
 
 fn parse_input(input: &str) -> Result<Vec<Rotation>, ParseRotationError> {
-    input.lines().map(|l| l.parse::<Rotation>()).collect()
+    input.lines().map(|l| l.parse()).collect()
 }
 
-pub fn part1(input: &str) -> Result<String, Box<dyn error::Error>> {
-    let rotations = parse_input(input)?;
-    let mut state: i32 = 50;
-    let mut zero_count = 0;
-    for rotation in rotations {
-        state = match rotation {
-            Rotation::Left(distance) => state - distance,
-            Rotation::Right(distance) => state + distance,
+pub fn part1(input: &str) -> AocResult {
+    simulate(input, |rotation, state| {
+        let position = match rotation {
+            Rotation::Left(distance) => state.position - distance,
+            Rotation::Right(distance) => state.position + distance,
         }
-        .rem_euclid(100);
-        if state % 100 == 0 {
-            zero_count += 1;
-        }
-    }
-    Ok(zero_count.to_string())
-}
-
-pub fn part2(input: &str) -> Result<String, Box<dyn error::Error>> {
-    let rotations = parse_input(input)?;
-    let mut state: i32 = 50;
-    let mut zero_count = 0;
-    for rotation in rotations {
-        zero_count += match rotation {
-            Rotation::Left(distance) => (((100 - state) % 100) + distance) / 100,
-            Rotation::Right(distance) => (state + distance) / 100,
+        .rem_euclid(DIAL_SIZE);
+        let zero_count = if position == 0 {
+            state.zero_count + 1
+        } else {
+            state.zero_count
         };
-        state = match rotation {
-            Rotation::Left(distance) => state - distance,
-            Rotation::Right(distance) => state + distance,
+        State {
+            zero_count,
+            position,
         }
-        .rem_euclid(100);
+    })
+}
+
+pub fn part2(input: &str) -> AocResult {
+    simulate(input, |rotation, state| match rotation {
+        Rotation::Left(distance) => State {
+            zero_count: (((DIAL_SIZE - state.position).rem_euclid(DIAL_SIZE) + distance)
+                / DIAL_SIZE)
+                + state.zero_count,
+            position: (state.position - distance).rem_euclid(DIAL_SIZE),
+        },
+        Rotation::Right(distance) => State {
+            zero_count: ((state.position + distance) / DIAL_SIZE) + state.zero_count,
+            position: (state.position + distance).rem_euclid(DIAL_SIZE),
+        },
+    })
+}
+
+struct State {
+    zero_count: i32,
+    position: i32,
+}
+
+fn simulate(input: &str, apply: impl Fn(Rotation, State) -> State) -> AocResult {
+    let rotations = parse_input(input)?;
+    let mut state = State {
+        zero_count: 0,
+        position: START,
+    };
+    for rotation in rotations {
+        state = apply(rotation, state);
     }
-    Ok(zero_count.to_string())
+    Ok(state.zero_count.to_string())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    static INPUT: &'static str = "L68
-L30
-R48
-L5
-R60
-L55
-L1
-L99
-R14
-L82";
+    const INPUT: &str = "L68\nL30\nR48\nL5\nR60\nL55\nL1\nL99\nR14\nL82";
 
     #[test]
     fn test_part1() {
-        assert_eq!(part1(INPUT).unwrap(), "3".to_string())
+        assert_eq!(part1(INPUT).unwrap(), "3")
     }
 
     #[test]
     fn test_part2() {
-        assert_eq!(part2(INPUT).unwrap(), "6".to_string())
+        assert_eq!(part2(INPUT).unwrap(), "6")
     }
 }

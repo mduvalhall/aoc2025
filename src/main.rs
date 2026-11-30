@@ -1,8 +1,8 @@
 use std::{env, error, str};
 
-use aoc2025::day01;
+use aoc2025::{AocResult, day01};
 
-type Solver = fn(&str) -> Result<String, Box<dyn std::error::Error>>;
+type Solver = fn(&str) -> AocResult;
 static SOLUTIONS: &[(Solver, Solver)] = &[(day01::part1, day01::part2)];
 
 #[derive(Default)]
